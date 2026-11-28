@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion de projets</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand"><div class="brand-icon">P</div> planify</div>
+        <div class="account">
+            <div class="avatar">EP</div>
+            <div><div class="account-name">Emmanuela Profir</div><div class="account-type">Espace personnel</div></div>
+        </div>
+        <div class="nav-label">Espace de travail</div>
+        <nav class="nav">
+            <button class="nav-link active" type="button"><span>▦</span> Projets</button>
+            <button class="nav-link" type="button"><span>⚙</span> Paramètres</button>
+        </nav>
+        <div class="sidebar-bottom">Planify · Gestion de projets</div>
+    </aside>
+    <main class="main">
+        <header class="topbar">
+            <div><div class="eyebrow">Votre espace de travail</div><h1>Vue d'ensemble</h1></div>
+            <div class="top-actions">
+                <input class="search" id="search" type="search" placeholder="Rechercher un projet..." aria-label="Rechercher un projet">
+                <button class="primary-button" id="addProject" type="button">＋ Nouveau projet</button>
+            </div>
+        </header>
+        <section class="overview">
+            <div class="stat-card"><div class="stat-label">Projets actifs</div><div class="stat-value" id="activeCount">5</div><div class="stat-detail">Projets en cours</div></div>
+            <div class="stat-card"><div class="stat-label">Échéances ce mois</div><div class="stat-value" id="deadlineCount">4</div><div class="stat-detail">Dates à surveiller</div></div>
+            <div class="stat-card"><div class="stat-label">Projets terminés</div><div class="stat-value">2</div><div class="stat-detail">Depuis le début</div></div>
+        </section>
+        <section class="calendar-card">
+            <div class="calendar-header">
+                <div class="calendar-title" id="monthTitle"></div>
+                <div class="calendar-controls">
+                    <button id="todayButton" type="button">Aujourd'hui</button>
+                    <button id="previousMonth" type="button" aria-label="Mois précédent">‹</button>
+                    <button id="nextMonth" type="button" aria-label="Mois suivant">›</button>
+                </div>
+            </div>
+            <div class="calendar-grid" id="calendar">
+                <div class="weekday">Lun.</div><div class="weekday">Mar.</div><div class="weekday">Mer.</div><div class="weekday">Jeu.</div><div class="weekday">Ven.</div><div class="weekday">Sam.</div><div class="weekday">Dim.</div>
+            </div>
+            <div class="legend">
+                <div class="legend-item"><span class="legend-dot" style="background:#8178ed"></span>Développement</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#62bd8b"></span>Personnel</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#e8a34f"></span>Études</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#6ca4e8"></span>Autre</div>
+            </div>
+        </section>
+    </main>
+</div>
+<script>
+const projects = [
+    { name: "Application de gestion", date: "2026-11-03", color: "purple" },
+    { name: "Refonte du portfolio", date: "2026-11-06", color: "blue" },
+    { name: "Projet Python", date: "2026-11-10", color: "green" },
+    { name: "API de suivi", date: "2026-11-13", color: "purple" },
+    { name: "Rendu universitaire", date: "2026-11-18", color: "orange" },
+    { name: "Maquette interface", date: "2026-11-18", color: "blue" },
+    { name: "Documentation", date: "2026-11-24", color: "pink" },
+    { name: "Tests application", date: "2026-11-27", color: "purple" }
+];
+const calendar = document.getElementById("calendar");
+const monthTitle = document.getElementById("monthTitle");
+const search = document.getElementById("search");
+let displayedDate = new Date();
+let searchText = "";
+
+function renderCalendar() {
+    calendar.querySelectorAll(".day").forEach(day => day.remove());
+    const year = displayedDate.getFullYear();
+    const month = displayedDate.getMonth();
+    monthTitle.textContent = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(displayedDate);
+    const firstDay = new Date(year, month, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const daysInPreviousMonth = new Date(year, month, 0).getDate();
+    const today = new Date();
+    const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+    for (let index = 0; index < totalCells; index++) {
+        let dayNumber;
+        let cellDate;
+        let otherMonth = false;
+
+        if (index < startOffset) {
+            dayNumber = daysInPreviousMonth - startOffset + index + 1;
+            cellDate = new Date(year, month - 1, dayNumber);
+            otherMonth = true;
+        } else if (index >= startOffset + daysInMonth) {
+            dayNumber = index - startOffset - daysInMonth + 1;
+            cellDate = new Date(year, month + 1, dayNumber);
+            otherMonth = true;
+        } else {
+            dayNumber = index - startOffset + 1;
+            cellDate = new Date(year, month, dayNumber);
+        }
+
+        const dateKey = `${cellDate.getFullYear()}-${String(cellDate.getMonth() + 1).padStart(2, "0")}-${String(cellDate.getDate()).padStart(2, "0")}`;
+        const cell = document.createElement("div");
+        cell.className = "day";
+        if (otherMonth) cell.classList.add("other-month");
+        if (cellDate.toDateString() === today.toDateString()) cell.classList.add("today");
+
+        const number = document.createElement("div");
+        number.className = "day-number";
+        number.textContent = dayNumber;
+        cell.appendChild(number);
+
+        projects.filter(project => project.date === dateKey && project.name.toLowerCase().includes(searchText)).forEach(project => {
+            const event = document.createElement("button");
+            event.type = "button";
+            event.className = `event ${project.color}`;
+            event.textContent = project.name;
+            event.title = project.name;
+            event.addEventListener("click", () => alert(`${project.name}\nÉchéance : ${new Date(project.date + "T12:00:00").toLocaleDateString("fr-FR")}`));
+            cell.appendChild(event);
+        });
+
+        calendar.appendChild(cell);
+    }
+}
+
+document.getElementById("previousMonth").addEventListener("click", () => {
+    displayedDate = new Date(displayedDate.getFullYear(), displayedDate.getMonth() - 1, 1);
+    renderCalendar();
+});
+document.getElementById("nextMonth").addEventListener("click", () => {
+    displayedDate = new Date(displayedDate.getFullYear(), displayedDate.getMonth() + 1, 1);
+    renderCalendar();
+});
+document.getElementById("todayButton").addEventListener("click", () => {
+    displayedDate = new Date();
+    renderCalendar();
+});
+search.addEventListener("input", () => {
+    searchText = search.value.trim().toLowerCase();
+    renderCalendar();
+});
+document.getElementById("addProject").addEventListener("click", () => {
+    const name = prompt("Nom du projet :");
+    if (!name || !name.trim()) return;
+    const date = prompt("Date d'échéance (AAAA-MM-JJ) :", new Date().toISOString().slice(0, 10));
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        alert("Veuillez saisir une date au format AAAA-MM-JJ.");
+        return;
+    }
+    projects.push({ name: name.trim(), date, color: "purple" });
+    document.getElementById("activeCount").textContent = projects.length;
+    renderCalendar();
+});
+renderCalendar();
+</script>
+</body>
+</html>
