@@ -2,11 +2,11 @@
 
 class Utilisateur{
 
-    function creerUtilisateur(string $nom, string $prenom){
+    function creerUtilisateur(PDO $db, string $nom, string $prenom){
          
     }
 
-    function supprimerUtilisateur(int $id){
+    function supprimerUtilisateur(PDO $db, int $id){
 
     }
 

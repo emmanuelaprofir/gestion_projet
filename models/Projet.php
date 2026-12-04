@@ -2,14 +2,14 @@
 
 class Projet{
 
-    function creerProjet(string $nom, string $description, string $dateDebut, string $dateFin){
+    function creerProjet(PDO $db, string $nom, string $description, string $dateDebut, string $dateFin){
          
     }
 
-    function supprimerProjet(int $id){
+    function supprimerProjet(PDO $db, int $id){
 
     }
 
 }
 
-?>
+?> 

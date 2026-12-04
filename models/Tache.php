@@ -2,11 +2,11 @@
 
 class Tache{
 
-    function creerTache(string $nom, string $description){
+    function creerTache(PDO $db, string $nom, string $description){
          
     }
 
-    function supprimerTache(int $id){
+    function supprimerTache(PDO $db, int $id){
 
     }
 
