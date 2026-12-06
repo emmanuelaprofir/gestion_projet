@@ -1,11 +1,14 @@
 <?php
 class Tache{
-    function creerTache(PDO $db, string $nom, string $description){
-         $sql = "INSERT INTO tache (nom, description) VALUES (:nom, :description)";
+    function creerTache(PDO $db, string $nom, string $description, string $status, string $date_limite, int $ordre){
+         $sql = "INSERT INTO tache (nom, description, status, date_limite, ordre) VALUES (:nom, :description, :status, :date_limite, :ordre)";
         $stmt = $db->prepare($sql);
         $stmt->execute([
             ':nom' => $nom,
-            ':description' => $description
+            ':description' => $description,
+            ':status'=> $status,
+            ':date_limite'=>$date_limite,
+            ':ordre'=>$ordre
         ]);
     }
     function supprimerTache(PDO $db, int $id){
