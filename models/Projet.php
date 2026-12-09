@@ -26,7 +26,7 @@ class Projet{
             ':valeur' => $valeur
         ]);
     }
-    function appercuTousProjet(PDO $db){
+    function afficherTousProjet(PDO $db){
         $sql = "SELECT * FROM projet";
         $stmt = $db->prepare($sql);
         $stmt->execute();

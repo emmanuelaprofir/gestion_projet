@@ -14,5 +14,9 @@ function supprimerTacheController(
     int $id
 ){
 
+function modifierTacheController(PDO $db,int $nom,string $description, string $status, string $date_limite, int $ordre){
+
+}
+
 }
 ?>

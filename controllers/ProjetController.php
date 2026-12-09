@@ -32,8 +32,8 @@ function supprimerProjetController(PDO $db, int $id): array {
     supprimerProjet($db, $id);
     return ['success' => true,'message' => 'Projet supprimé avec succès.'];
 }
-function appercuTousProjetController(PDO $db){
-    appercuTousProjet($db);
+function afficherTousProjetController(PDO $db){
+    afficherTousProjet($db);
 }
 function afficherProjetController(PDO $db, int $id){
     afficherProjet($id);
