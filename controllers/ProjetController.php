@@ -8,13 +8,20 @@ function creerProjetController(
     string $dateDebut,
     string $dateFin
 
-){
+){  
+    
+    if (checkSiProjetExisteDeja($db, $nom, $description, $dateDebut, $dateFin) == false){
+
+    }
 
 }
 function supprimerProjetController(
     PDO $db,
     int $id
 ){
+
+}
+function afficherProjetController(PDO $db, int $id){
 
 }
 ?>

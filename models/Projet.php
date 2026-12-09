@@ -34,6 +34,17 @@ class Projet{
         ]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
+    function checkSiProjetExisteDeja(PDO $db, string $nom, string $description, string $dateDebut, string $dateFin){
+        $sql = "SELECT * FROM projet WHERE nom = :nom AND description = :description AND date_debut = :dateDebut AND date_fin = :dateFin";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            ':nom' => $nom,
+            ':description' => $description,
+            ':date_debut' => $dateDebut,
+            ':date_fin' => $dateFin
+        ]);
+        return $stmt->fetch() !== false;
+    }
 }
 
 ?> 
