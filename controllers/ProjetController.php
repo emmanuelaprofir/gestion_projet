@@ -3,34 +3,34 @@ require_once __DIR__ . '/../models/Projet.php';
 
 function creerProjetController(PDO $db,string $nom,string $description,string $dateDebut,string $dateFin): array {
     if (empty(trim($nom)) || empty(trim($description)) || empty(trim($dateDebut)) || empty(trim($dateFin))) {
-        return ['success' => false,'message' => 'Tous les champs sont obligatoires.'];
-    }
-    if (strlen(trim($nom)) < 3 || strlen($nom) > 100) {
-        return ['success' => false,'message' => 'Le nom doit contenir entre 3 et 100 caractères.'];
+        return ['success' => false,'message' => 'tous les champs sont obligatoires'];
     }
     $debut = DateTime::createFromFormat('Y-m-d', $dateDebut);
     $fin = DateTime::createFromFormat('Y-m-d', $dateFin);
     if (!$debut || $debut->format('Y-m-d') !== $dateDebut ||!$fin || $fin->format('Y-m-d') !== $dateFin) {
-        return ['success' => false,'message' => 'Format de date invalide.'];
+        return ['success' => false,'message' => 'date invalide'];
     }
     if ($fin < $debut) {
-        return ['success' => false,'message' => 'La date de fin doit être postérieure à la date de début.'];
+        return ['success' => false,'message' => 'la date de fin doit être postérieure à la date de début'];
     }
     if (checkSiProjetExisteDeja($db, $nom, $description, $dateDebut, $dateFin)) {
-        return ['success' => false,'message' => 'Ce projet existe déjà.'];
+        return ['success' => false,'message' => 'ce projet existe déjà'];
     }
     creerProjet($db, $nom, $description, $dateDebut, $dateFin);
-    return ['success' => true,'message' => 'Projet créé avec succès.'];
+    return ['success' => true,'message' => 'projet créé avec succès'];
 }
 function supprimerProjetController(PDO $db, int $id): array {
     if ($id <= 0) {
-        return ['success' => false,'message' => 'Identifiant invalide.'];
+        return ['success' => false,'message' => 'id invalide'];
     }
     if (afficherProjetParId($db, $id) === false) {
-        return ['success' => false,'message' => 'Le projet demandé n’existe pas.'];
+        return ['success' => false,'message' => 'le projet n’existe pas'];
     }
     supprimerProjet($db, $id);
-    return ['success' => true,'message' => 'Projet supprimé avec succès.'];
+    return ['success' => true,'message' => 'projet supprimé'];
+}
+function modifierProjetController(PDO $db,string $nom,string $description,string $dateDebut, string $dateFin){
+    
 }
 function afficherTousProjetController(PDO $db){
     afficherTousProjet($db);

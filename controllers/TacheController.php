@@ -1,22 +1,28 @@
 <?php
 require_once __DIR__ . '/../models/Tache.php';
 
-function creerTacheController(
-    PDO $db,
-    string $nom,
-    string $description
-
-){
-
+function creerTacheController(PDO $db,string $nom,string $description, string $status, string $date_limite){
+    if (empty(trim($nom)) || empty(trim($description)) || empty(trim($date_limite))) {
+        return ['success' => false,'message' => 'tous les champs sont obligatoires'];
+    }
+    $debut = DateTime::createFromFormat('Y-m-d', $date_limite);
+    creerTache($db, $nom, $description, $status, $date_limite);
+    return ['success' => true,'message' => 'tache créée'];
 }
-function supprimerTacheController(
-    PDO $db,
-    int $id
-){
+function supprimerTacheController(PDO $db,int $id){
+    if ($id <= 0) {
+        return ['success' => false,'message' => 'id invalide'];
+    }
+    if (afficherTacheParId($db, $id) === false) {
+        return ['success' => false,'message' => 'la tache n’existe pas'];
+    }
+    supprimerProjet($db, $id);
+    return ['success' => true,'message' => 'tache supprimée'];
+}
 
 function modifierTacheController(PDO $db,int $nom,string $description, string $status, string $date_limite, int $ordre){
 
 }
 
-}
+
 ?>
