@@ -26,12 +26,26 @@ class Tache{
             ':valeur' => $valeur
         ]);
     }
-    function afficherTache(PDO $db, int $id){
+    function afficherTacheById(PDO $db, int $id){
         $sql = "SELECT * FROM tache WHERE id = :id";
         $stmt = $db->prepare($sql);
         $stmt->execute([
             ':id' => $id
         ]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    function afficherTacheByProjetId(PDO $db, int $id_projet){
+        $sql = "SELECT * FROM tache JOIN tache_lien_projet ON tache.id = tache_lien_projet.id_tache WHERE tache_lien_projet.id_projet = :id_projet";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            ':id_projet' => $id_projet
+        ]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    function afficherToutesTache(PDO $db){
+        $sql = "SELECT * FROM tache";
+        $stmt = $db->prepare($sql);
+        $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 }

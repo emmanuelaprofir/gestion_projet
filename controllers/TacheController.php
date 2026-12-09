@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../models/Tache.php';
+require_once __DIR__ . '/../models/Projet.php';
+
 
 function creerTacheController(PDO $db,string $nom,string $description, string $status, string $date_limite){
     if (empty(trim($nom)) || empty(trim($description)) || empty(trim($date_limite))) {
@@ -22,6 +24,20 @@ function supprimerTacheController(PDO $db,int $id){
 
 function modifierTacheController(PDO $db,int $nom,string $description, string $status, string $date_limite, int $ordre){
 
+}
+
+function afficherToutesTacheController(PDO $db){
+    afficherToutesTache($db);
+}
+
+function afficherTacheByProjetIdController(PDO $db, int $id_projet){
+    if ($id_projet <= 0) {
+        return ['success' => false,'message' => 'id invalide'];
+    }
+    if (checkSiProjetExisteDeja($db, $id_projet)==false){
+        return ['success' => false,'message' => 'le projet n existe pas'];
+    }
+    afficherToutesTache($db, $id_projet);
 }
 
 
