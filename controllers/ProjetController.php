@@ -29,8 +29,24 @@ function supprimerProjetController(PDO $db, int $id): array {
     supprimerProjet($db, $id);
     return ['success' => true,'message' => 'projet supprimé'];
 }
-function modifierProjetController(PDO $db,string $nom,string $description,string $dateDebut, string $dateFin){
-    
+function modifierProjetController(PDO $db, int $id, string $nom, string $description, string $dateDebut, string $dateFin){
+    if (afficherProjet($db, $id) === false) {
+        return false;
+    }
+    if (empty(trim($nom)) || empty(trim($description))) {
+        return false;
+    }
+    if (!strtotime($dateDebut) || !strtotime($dateFin)) {
+        return false;
+    }
+    if (strtotime($dateFin) < strtotime($dateDebut)) {
+        return false;
+    }
+    modifierProjet($db, $id, 'nom', $nom);
+    modifierProjet($db, $id, 'description', $description);
+    modifierProjet($db, $id, 'date_debut', $dateDebut);
+    modifierProjet($db, $id, 'date_fin', $dateFin);
+    return true;
 }
 function afficherTousProjetController(PDO $db){
     afficherTousProjet($db);

@@ -22,7 +22,6 @@ class Projet{
         $stmt = $db->prepare($sql);
         $stmt->execute([
             ':id' => $id,
-            ':champ' => $champ,
             ':valeur' => $valeur
         ]);
     }

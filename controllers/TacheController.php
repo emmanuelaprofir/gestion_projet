@@ -22,8 +22,29 @@ function supprimerTacheController(PDO $db,int $id){
     return ['success' => true,'message' => 'tache supprimée'];
 }
 
-function modifierTacheController(PDO $db,int $nom,string $description, string $status, string $date_limite, int $ordre){
-
+function modifierTacheController(PDO $db, int $id, string $nom, string $description, string $status, string $date_limite, int $ordre){
+    if (afficherTache($db, $id) === false) {
+        return false;
+    }
+    if (empty(trim($nom)) || empty(trim($description))) {
+        return false;
+    }
+    $statutsAutorises = ['a_faire', 'en_cours', 'terminee'];
+    if (!in_array($status, $statutsAutorises)) {
+        return false;
+    }
+    if (!strtotime($date_limite)) {
+        return false;
+    }
+    if ($ordre < 0) {
+        return false;
+    }
+    modifierTache($db, $id, 'nom', $nom);
+    modifierTache($db, $id, 'description', $description);
+    modifierTache($db, $id, 'status', $status);
+    modifierTache($db, $id, 'date_limite', $date_limite);
+    modifierTache($db, $id, 'ordre', (string) $ordre);
+    return true;
 }
 
 function afficherToutesTacheController(PDO $db){
