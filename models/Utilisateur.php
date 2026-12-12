@@ -1,5 +1,5 @@
 <?php
-class Utilisateur{
+
     function creerUtilisateur(PDO $db, string $nom, string $prenom, ?string $date_naissance){
         $sql = "INSERT INTO utilisateur (nom, prenom, date_naissance)
                 VALUES (:nom, :prenom, :date_naissance)";
@@ -39,5 +39,5 @@ class Utilisateur{
         ]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
-}
+
 ?>

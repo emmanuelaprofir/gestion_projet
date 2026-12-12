@@ -1,5 +1,5 @@
 <?php
-class Tache{
+
     function creerTache(PDO $db, string $nom, string $description, string $status, string $date_limite){
          $sql = "INSERT INTO tache (nom, description, status, date_limite) VALUES (:nom, :description, :status, :date_limite)";
         $stmt = $db->prepare($sql);
@@ -48,5 +48,5 @@ class Tache{
         $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
-}
+
 ?>

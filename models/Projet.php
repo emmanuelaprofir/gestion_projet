@@ -1,5 +1,4 @@
 <?php
-class Projet{
     function creerProjet(PDO $db, string $nom, string $description, string $dateDebut, string $dateFin){
         $sql = "INSERT INTO projet (nom, description, date_debut, date_fin) VALUES (:nom, :description, :date_debut, :date_fin)";
         $stmt = $db->prepare($sql);
@@ -50,6 +49,6 @@ class Projet{
         ]);
         return $stmt->fetch() !== false;
     }
-}
+
 
 ?> 
