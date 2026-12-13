@@ -15,6 +15,11 @@
             ':id_projet' => $id_projet
         ]);
     }
+    function supprimerParticipantParProjetId(PDO $db, int $id_projet){
+        $sql = "DELETE FROM participant_projet WHERE id_projet = :id_projet";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([':id_projet' => $id_projet]);
+    }
     function checkSiParticipantProjetExiste(PDO $db, int $id_utilisateur, int $id_projet){
         $sql = "SELECT * FROM participant_projet WHERE id_utilisateur = :id_utilisateur AND id_projet = :id_projet";
         $stmt = $db->prepare($sql);

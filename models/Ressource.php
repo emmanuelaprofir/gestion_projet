@@ -17,6 +17,11 @@
             ':id' => $id
         ]);
     }
+    function supprimerRessourceParProjetId(PDO $db, int $id_projet){
+        $sql = "DELETE FROM ressource WHERE id_projet = :id_projet";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([':id_projet' => $id_projet]);
+    }
     function checkSiRessourceExiste(PDO $db, int $id_projet, int $id_utilisateur, string $titre, string $description, string $chemin){
         $sql = "SELECT * FROM ressource WHERE id_utilisateur = :id_utilisateur AND id_projet = :id_projet AND titre = :titre AND description = :description AND chemin = :chemin";
         $stmt = $db->prepare($sql);

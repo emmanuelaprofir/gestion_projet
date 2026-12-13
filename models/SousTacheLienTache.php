@@ -14,6 +14,11 @@
             ':id' => $id
         ]);
     }
+    function supprimerSousTacheLienTacheByTacheId(PDO $db, int $id_tache){
+        $sql = "DELETE FROM sous_tache_lien_tache WHERE id_tache = :id_tache";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([':id_tache' => $id_tache]);
+    }
     function checkSiSousTacheLienTacheExiste(PDO $db, int $id_tache, int $id_sous_tache){
         $sql = "SELECT * FROM sous_tache_lien_tache WHERE id_tache = :id_tache AND id_sous_tache = :id_sous_tache";
         $stmt = $db->prepare($sql);

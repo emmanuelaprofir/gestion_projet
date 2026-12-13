@@ -16,6 +16,11 @@
             ':id' => $id
         ]);
     }
+    function supprimerCommentaireParProjetId(PDO $db, int $id_projet){
+        $sql = "DELETE FROM commentaire WHERE id_projet = :id_projet";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([':id_projet' => $id_projet]);
+    }
     function afficherCommentaireByProjetId(PDO $db, int $id_projet){
         $sql = "SELECT * FROM commentaire WHERE id_projet = :id_projet";
         $stmt = $db->prepare($sql);

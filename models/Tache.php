@@ -17,6 +17,11 @@
             ':id' => $id
         ]);
     }
+    function supprimerTacheParProjetId(PDO $db, int $id_projet){
+        $sql = "DELETE tache FROM tache JOIN tache_lien_projet ON tache.id = tache_lien_projet.id_tache WHERE tache_lien_projet.id_projet = :id_projet";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([':id_projet' => $id_projet]);
+    }
     function modifierTache(PDO $db, int $id, string $champ, string $valeur){
         $sql = "UPDATE tache SET $champ = :valeur WHERE id = :id";
         $stmt = $db->prepare($sql);
