@@ -1,16 +1,13 @@
-
 <?php
 session_start();
-
 require_once __DIR__ . '/config/database.php';
-
 require_once __DIR__ . '/controllers/ProjetController.php';
 require_once __DIR__ . '/controllers/TacheController.php';
-
+$router = require __DIR__ . '/routes/web.php';
+$router->dispatch($db);
 // Récupération des données depuis les contrôleurs
 $projets = afficherTousProjetController($db);
 $taches = afficherToutesTacheController($db);
-
 // Compatibilité si les contrôleurs retournent un tableau contenant "data"
 if (isset($projets['data']) && is_array($projets['data'])) {
     $projets = $projets['data'];

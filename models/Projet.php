@@ -39,7 +39,7 @@
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
     function checkSiProjetExisteDeja(PDO $db, string $nom, string $description, string $dateDebut, string $dateFin){
-        $sql = "SELECT * FROM projet WHERE nom = :nom AND description = :description AND date_debut = :dateDebut AND date_fin = :dateFin";
+        $sql = "SELECT * FROM projet WHERE nom = :nom AND description <=> :description AND date_debut = :date_debut AND date_fin = :date_fin";
         $stmt = $db->prepare($sql);
         $stmt->execute([
             ':nom' => $nom,

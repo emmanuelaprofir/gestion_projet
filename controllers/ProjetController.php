@@ -8,8 +8,8 @@ require_once __DIR__ . '/../models/Utilisateur.php';
 require_once __DIR__ . '/../models/Log.php';
 
 function creerProjetController(PDO $db, int $id_utilisateur, string $nom, string $description, string $dateDebut, string $dateFin): array {
-    if (empty(trim($nom)) || empty(trim($description)) || empty(trim($dateDebut)) || empty(trim($dateFin))) {
-        return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
+    if (empty(trim($nom)) || empty(trim($dateDebut)) || empty(trim($dateFin))) {
+        return ['success' => false, 'message' => 'Le nom et les dates du projet sont obligatoires.'];
     }
     $debut = DateTime::createFromFormat('Y-m-d', $dateDebut);
     $fin = DateTime::createFromFormat('Y-m-d', $dateFin);
@@ -19,19 +19,22 @@ function creerProjetController(PDO $db, int $id_utilisateur, string $nom, string
     if ($fin < $debut) {
         return ['success' => false, 'message' => 'la date de fin doit être postérieure à la date de début'];
     }
-    if (afficherUtilisateurById($db, $id_utilisateur) === false) {
-        return ['success' => false, 'message' => 'utilisateur inexistant'];
-    }
     if (checkSiProjetExisteDeja($db, $nom, $description, $dateDebut, $dateFin)) {
         return ['success' => false, 'message' => 'ce projet existe déjà'];
     }
-    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
-    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
     try {
         $db->beginTransaction();
         creerProjet($db, $nom, $description, $dateDebut, $dateFin);
         $id_projet = (int)$db->lastInsertId();
-        creerLog($db, $id_utilisateur, 'ajout', 'projet', $id_projet, "$nomUtilisateur a créé le projet \"$nom\".");
+        // L'application n'a pas encore de flux de connexion : le journal est
+        // créé uniquement quand une session référence un utilisateur existant.
+        if ($id_utilisateur > 0) {
+            $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+            if ($utilisateur !== false) {
+                $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+                creerLog($db, $id_utilisateur, date('Y-m-d H:i:s'), 'ajout', 'projet', $id_projet, "$nomUtilisateur a créé le projet \"$nom\".");
+            }
+        }
         $db->commit();
         return ['success' => true, 'message' => 'projet créé avec succès'];
     } catch (Throwable $e) {
