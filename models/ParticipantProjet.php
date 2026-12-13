@@ -25,5 +25,14 @@
         return $stmt->fetch() !== false;
     }
 
+    function afficherParticipantByProjetId(PDO $db, int $id_projet){
+        $sql = "SELECT * FROM utilisateur JOIN participant_projet ON utilisateur.id = participant_projet.id_utilisateur WHERE participant_projet.id_projet = :id_projet";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            ':id_projet' => $id_projet
+        ]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 
 ?>
