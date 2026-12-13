@@ -19,7 +19,7 @@
         $stmt = $db->prepare($sql);
         $stmt->execute([
             ':id_tache' => $id_tache,
-            ':id_sous_tache' => $id_sous_tache
+            ':id_projet' => $id_projet
         ]);
         return $stmt->fetch() !== false;
     }

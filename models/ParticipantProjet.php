@@ -7,19 +7,20 @@
             ':id_projet' => $id_projet
         ]);
     }
-    function supprimerTacheLienProjet(PDO $db, int $id){
-        $sql = "DELETE FROM tache_lien_projet WHERE id = :id";
+    function supprimerParticipantProjet(PDO $db, int $id_utilisateur, int $id_projet){
+        $sql = "DELETE FROM participant_projet WHERE id_utilisateur = :id_utilisateur AND id_projet = :id_projet";
         $stmt = $db->prepare($sql);
         $stmt->execute([
-            ':id' => $id
+            ':id_utilisateur' => $id_utilisateur,
+            ':id_projet' => $id_projet
         ]);
     }
-    function checkSiTacheLienProjetExiste(PDO $db, int $id_tache, int $id_projet){
-        $sql = "SELECT * FROM tache_lien_projet WHERE id_tache = :id_tache AND id_projet = :id_projet";
+    function checkSiParticipantProjetExiste(PDO $db, int $id_utilisateur, int $id_projet){
+        $sql = "SELECT * FROM participant_projet WHERE id_utilisateur = :id_utilisateur AND id_projet = :id_projet";
         $stmt = $db->prepare($sql);
         $stmt->execute([
-            ':id_tache' => $id_tache,
-            ':id_sous_tache' => $id_sous_tache
+            ':id_utilisateur' => $id_utilisateur,
+            ':id_projet' => $id_projet
         ]);
         return $stmt->fetch() !== false;
     }
