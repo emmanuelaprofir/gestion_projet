@@ -1,65 +1,152 @@
 <?php
 require_once __DIR__ . '/../models/Tache.php';
 require_once __DIR__ . '/../models/Projet.php';
-
-
-function creerTacheController(PDO $db,string $nom,string $description, string $status, string $date_limite){
+require_once __DIR__ . '/../models/SousTache.php';
+require_once __DIR__ . '/../models/Utilisateur.php';
+require_once __DIR__ . '/../models/Log.php';
+function creerTacheController(PDO $db, int $id_utilisateur, int $id_projet, string $nom, string $description, string $status, string $date_limite, int $ordre): array {
     if (empty(trim($nom)) || empty(trim($description)) || empty(trim($date_limite))) {
-        return ['success' => false,'message' => 'tous les champs sont obligatoires'];
+        return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
     }
-    $debut = DateTime::createFromFormat('Y-m-d', $date_limite);
-    creerTache($db, $nom, $description, $status, $date_limite);
-    return ['success' => true,'message' => 'tache créée'];
-}
-function supprimerTacheController(PDO $db,int $id){
-    if ($id <= 0) {
-        return ['success' => false,'message' => 'id invalide'];
+    if (afficherProjet($db, $id_projet) === false) {
+        return ['success' => false, 'message' => 'le projet n’existe pas'];
     }
-    if (afficherTacheParId($db, $id) === false) {
-        return ['success' => false,'message' => 'la tache n’existe pas'];
-    }
-    supprimerProjet($db, $id);
-    return ['success' => true,'message' => 'tache supprimée'];
-}
-
-function modifierTacheController(PDO $db, int $id, string $nom, string $description, string $status, string $date_limite, int $ordre){
-    if (afficherTache($db, $id) === false) {
-        return false;
-    }
-    if (empty(trim($nom)) || empty(trim($description))) {
-        return false;
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($utilisateur === false) {
+        return ['success' => false, 'message' => 'utilisateur inexistant'];
     }
     $statutsAutorises = ['a_faire', 'en_cours', 'terminee'];
-    if (!in_array($status, $statutsAutorises)) {
-        return false;
+    if (!in_array($status, $statutsAutorises, true)) {
+        return ['success' => false, 'message' => 'statut invalide'];
     }
-    if (!strtotime($date_limite)) {
-        return false;
+    $date = DateTime::createFromFormat('Y-m-d', $date_limite);
+    if (!$date || $date->format('Y-m-d') !== $date_limite) {
+        return ['success' => false, 'message' => 'date invalide'];
     }
     if ($ordre < 0) {
-        return false;
+        return ['success' => false, 'message' => 'ordre invalide'];
     }
-    modifierTache($db, $id, 'nom', $nom);
-    modifierTache($db, $id, 'description', $description);
-    modifierTache($db, $id, 'status', $status);
-    modifierTache($db, $id, 'date_limite', $date_limite);
-    modifierTache($db, $id, 'ordre', (string) $ordre);
-    return true;
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    $projet = afficherProjet($db, $id_projet);
+    try {
+        $db->beginTransaction();
+        creerTache($db, $nom, $description, $status, $date_limite, $ordre);
+        $id_tache = (int)$db->lastInsertId();
+        $stmt = $db->prepare("INSERT INTO tache_lien_projet (id_tache, id_projet) VALUES (:id_tache, :id_projet)");
+        $stmt->execute([':id_tache' => $id_tache, ':id_projet' => $id_projet]);
+        creerLog($db, $id_utilisateur, 'ajout', 'tache', $id_tache, "$nomUtilisateur a créé la tâche \"$nom\" dans le projet \"{$projet['nom']}\".");
+        $db->commit();
+        return ['success' => true, 'message' => 'tâche créée'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'erreur lors de la création de la tâche'];
+    }
 }
-
-function afficherToutesTacheController(PDO $db){
-    afficherToutesTache($db);
+function supprimerTacheController(PDO $db, int $id, int $id_utilisateur): array {
+    if ($id <= 0) {
+        return ['success' => false, 'message' => 'id invalide'];
+    }
+    $tache = afficherTacheParId($db, $id);
+    if ($tache === false) {
+        return ['success' => false, 'message' => 'la tâche n’existe pas'];
+    }
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($utilisateur === false) {
+        return ['success' => false, 'message' => 'utilisateur inexistant'];
+    }
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    try {
+        $db->beginTransaction();
+        $sousTaches = afficherSousTacheByTacheId($db, $id);
+        $stmt = $db->prepare("SELECT id FROM sous_tache_lien_tache WHERE id_tache = :id");
+        $stmt->execute([':id' => $id]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $lien) {
+            creerLog($db, $id_utilisateur, 'suppression', 'sous_tache_lien_tache', (int)$lien['id'], "$nomUtilisateur a supprimé une association liée à la tâche \"{$tache['nom']}\".");
+        }
+        foreach ($sousTaches as $sousTache) {
+            creerLog($db, $id_utilisateur, 'suppression', 'sous_tache', (int)$sousTache['id'], "$nomUtilisateur a supprimé la sous-tâche \"{$sousTache['nom']}\".");
+        }
+        $stmt = $db->prepare("SELECT id FROM tache_lien_projet WHERE id_tache = :id");
+        $stmt->execute([':id' => $id]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $lien) {
+            creerLog($db, $id_utilisateur, 'suppression', 'tache_lien_projet', (int)$lien['id'], "$nomUtilisateur a supprimé une association liée à la tâche \"{$tache['nom']}\".");
+        }
+        creerLog($db, $id_utilisateur, 'suppression', 'tache', $id, "$nomUtilisateur a supprimé la tâche \"{$tache['nom']}\".");
+        supprimerSousTacheLienTacheParTacheId($db, $id);
+        foreach ($sousTaches as $sousTache) {
+            supprimerSousTache($db, (int)$sousTache['id']);
+        }
+        supprimerTacheLienProjetParTacheId($db, $id);
+        supprimerTache($db, $id);
+        $db->commit();
+        return ['success' => true, 'message' => 'tâche supprimée'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'erreur lors de la suppression de la tâche'];
+    }
 }
-
-function afficherTacheByProjetIdController(PDO $db, int $id_projet){
+function modifierTacheController(PDO $db, int $id, int $id_utilisateur, string $nom, string $description, string $status, string $date_limite, int $ordre): array {
+    if ($id <= 0) {
+        return ['success' => false, 'message' => 'id invalide'];
+    }
+    $tache = afficherTacheParId($db, $id);
+    if ($tache === false) {
+        return ['success' => false, 'message' => 'la tâche n’existe pas'];
+    }
+    if (empty(trim($nom)) || empty(trim($description))) {
+        return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
+    }
+    $statutsAutorises = ['a_faire', 'en_cours', 'terminee'];
+    if (!in_array($status, $statutsAutorises, true)) {
+        return ['success' => false, 'message' => 'statut invalide'];
+    }
+    $date = DateTime::createFromFormat('Y-m-d', $date_limite);
+    if (!$date || $date->format('Y-m-d') !== $date_limite) {
+        return ['success' => false, 'message' => 'date invalide'];
+    }
+    if ($ordre < 0) {
+        return ['success' => false, 'message' => 'ordre invalide'];
+    }
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($utilisateur === false) {
+        return ['success' => false, 'message' => 'utilisateur inexistant'];
+    }
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    try {
+        $db->beginTransaction();
+        modifierTache($db, $id, 'nom', $nom);
+        modifierTache($db, $id, 'description', $description);
+        modifierTache($db, $id, 'status', $status);
+        modifierTache($db, $id, 'date_limite', $date_limite);
+        modifierTache($db, $id, 'ordre', (string)$ordre);
+        creerLog($db, $id_utilisateur, 'modification', 'tache', $id, "$nomUtilisateur a modifié la tâche \"{$tache['nom']}\".");
+        $db->commit();
+        return ['success' => true, 'message' => 'tâche modifiée'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'erreur lors de la modification de la tâche'];
+    }
+}
+function afficherToutesTacheController(PDO $db) {
+    return afficherToutesTache($db);
+}
+function afficherTacheByProjetIdController(PDO $db, int $id_projet) {
     if ($id_projet <= 0) {
-        return ['success' => false,'message' => 'id invalide'];
+        return ['success' => false, 'message' => 'id invalide'];
     }
-    if (checkSiProjetExisteDeja($db, $id_projet)==false){
-        return ['success' => false,'message' => 'le projet n existe pas'];
+    if (afficherProjet($db, $id_projet) === false) {
+        return ['success' => false, 'message' => 'le projet n’existe pas'];
     }
-    afficherToutesTache($db, $id_projet);
+    return afficherTacheByProjetId($db, $id_projet);
 }
-
-
+function afficherTacheByIdController(PDO $db, int $id) {
+    if ($id <= 0) {
+        return ['success' => false, 'message' => 'id invalide'];
+    }
+    $tache = afficherTacheParId($db, $id);
+    if ($tache === false) {
+        return ['success' => false, 'message' => 'la tâche n’existe pas'];
+    }
+    return $tache;
+}
 ?>
