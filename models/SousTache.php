@@ -53,5 +53,14 @@
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+    function checkSiSousTacheExiste(PDO $db, string $nom, string $description){
+        $sql = "SELECT * FROM sous_tache WHERE nom = :nom AND description = :description";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            ':nom' => $nom,
+            ':description' => $description
+        ]);
+        return $stmt->fetch() !== false;
+    }
 
 ?>
