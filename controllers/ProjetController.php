@@ -1,57 +1,137 @@
 <?php
 require_once __DIR__ . '/../models/Projet.php';
+require_once __DIR__ . '/../models/Tache.php';
+require_once __DIR__ . '/../models/SousTache.php';
+require_once __DIR__ . '/../models/Ressource.php';
+require_once __DIR__ . '/../models/Commentaire.php';
+require_once __DIR__ . '/../models/Utilisateur.php';
+require_once __DIR__ . '/../models/Log.php';
 
-function creerProjetController(PDO $db,string $nom,string $description,string $dateDebut,string $dateFin): array {
+function creerProjetController(PDO $db, int $id_utilisateur, string $nom, string $description, string $dateDebut, string $dateFin): array {
     if (empty(trim($nom)) || empty(trim($description)) || empty(trim($dateDebut)) || empty(trim($dateFin))) {
-        return ['success' => false,'message' => 'tous les champs sont obligatoires'];
+        return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
     }
     $debut = DateTime::createFromFormat('Y-m-d', $dateDebut);
     $fin = DateTime::createFromFormat('Y-m-d', $dateFin);
-    if (!$debut || $debut->format('Y-m-d') !== $dateDebut ||!$fin || $fin->format('Y-m-d') !== $dateFin) {
-        return ['success' => false,'message' => 'date invalide'];
+    if (!$debut || $debut->format('Y-m-d') !== $dateDebut || !$fin || $fin->format('Y-m-d') !== $dateFin) {
+        return ['success' => false, 'message' => 'date invalide'];
     }
     if ($fin < $debut) {
-        return ['success' => false,'message' => 'la date de fin doit être postérieure à la date de début'];
+        return ['success' => false, 'message' => 'la date de fin doit être postérieure à la date de début'];
+    }
+    if (afficherUtilisateurById($db, $id_utilisateur) === false) {
+        return ['success' => false, 'message' => 'utilisateur inexistant'];
     }
     if (checkSiProjetExisteDeja($db, $nom, $description, $dateDebut, $dateFin)) {
-        return ['success' => false,'message' => 'ce projet existe déjà'];
+        return ['success' => false, 'message' => 'ce projet existe déjà'];
     }
-    creerProjet($db, $nom, $description, $dateDebut, $dateFin);
-    return ['success' => true,'message' => 'projet créé avec succès'];
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    try {
+        $db->beginTransaction();
+        creerProjet($db, $nom, $description, $dateDebut, $dateFin);
+        $id_projet = (int)$db->lastInsertId();
+        creerLog($db, $id_utilisateur, 'ajout', 'projet', $id_projet, "$nomUtilisateur a créé le projet \"$nom\".");
+        $db->commit();
+        return ['success' => true, 'message' => 'projet créé avec succès'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'erreur lors de la création du projet'];
+    }
 }
-function supprimerProjetController(PDO $db, int $id): array {
-    if ($id <= 0) {
-        return ['success' => false,'message' => 'id invalide'];
+function supprimerProjetController(PDO $db, int $id, int $id_utilisateur): array {
+    if ($id <= 0) return ['success' => false, 'message' => 'id invalide'];
+    $projet = afficherProjet($db, $id);
+    if ($projet === false) return ['success' => false, 'message' => 'le projet n’existe pas'];
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($utilisateur === false) return ['success' => false, 'message' => 'utilisateur inexistant'];
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    try {
+        $db->beginTransaction();
+        $taches = afficherTacheByProjetId($db, $id);
+        foreach ($taches as $tache) {
+            $sousTaches = afficherSousTacheByTacheId($db, (int)$tache['id']);
+            $stmt = $db->prepare("SELECT id FROM sous_tache_lien_tache WHERE id_tache = :id_tache");
+            $stmt->execute([':id_tache' => $tache['id']]);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $lien) {
+                creerLog($db, $id_utilisateur, 'suppression', 'sous_tache_lien_tache', (int)$lien['id'], "$nomUtilisateur a supprimé une association entre une tâche et une sous-tâche.");
+            }
+            foreach ($sousTaches as $sousTache) {
+                creerLog($db, $id_utilisateur, 'suppression', 'sous_tache', (int)$sousTache['id'], "$nomUtilisateur a supprimé la sous-tâche \"{$sousTache['nom']}\".");
+            }
+            supprimerSousTacheLienTacheParTacheId($db, (int)$tache['id']);
+            foreach ($sousTaches as $sousTache) {
+                supprimerSousTache($db, (int)$sousTache['id']);
+            }
+        }
+        $stmt = $db->prepare("SELECT id FROM tache_lien_projet WHERE id_projet = :id_projet");
+        $stmt->execute([':id_projet' => $id]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $lien) {
+            creerLog($db, $id_utilisateur, 'suppression', 'tache_lien_projet', (int)$lien['id'], "$nomUtilisateur a supprimé une association entre une tâche et le projet \"{$projet['nom']}\".");
+        }
+        foreach ($taches as $tache) {
+            creerLog($db, $id_utilisateur, 'suppression', 'tache', (int)$tache['id'], "$nomUtilisateur a supprimé la tâche \"{$tache['nom']}\".");
+        }
+        $stmt = $db->prepare("SELECT utilisateur.id, utilisateur.nom, utilisateur.prenom FROM participant_projet JOIN utilisateur ON participant_projet.id_utilisateur = utilisateur.id WHERE participant_projet.id_projet = :id_projet");
+        $stmt->execute([':id_projet' => $id]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $participant) {
+            creerLog($db, $id_utilisateur, 'suppression', 'participant_projet', $id, "$nomUtilisateur a retiré {$participant['prenom']} {$participant['nom']} du projet \"{$projet['nom']}\".");
+        }
+        $stmt = $db->prepare("SELECT id, titre FROM ressource WHERE id_projet = :id_projet");
+        $stmt->execute([':id_projet' => $id]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $ressource) {
+            creerLog($db, $id_utilisateur, 'suppression', 'ressource', (int)$ressource['id'], "$nomUtilisateur a supprimé la ressource \"{$ressource['titre']}\".");
+        }
+        $stmt = $db->prepare("SELECT id, contenu FROM commentaire WHERE id_projet = :id_projet");
+        $stmt->execute([':id_projet' => $id]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $commentaire) {
+            creerLog($db, $id_utilisateur, 'suppression', 'commentaire', (int)$commentaire['id'], "$nomUtilisateur a supprimé un commentaire du projet \"{$projet['nom']}\".");
+        }
+        creerLog($db, $id_utilisateur, 'suppression', 'projet', $id, "$nomUtilisateur a supprimé le projet \"{$projet['nom']}\".");
+        supprimerTacheLienProjetParProjetId($db, $id);
+        foreach ($taches as $tache) {
+            supprimerTache($db, (int)$tache['id']);
+        }
+        supprimerParticipantParProjetId($db, $id);
+        supprimerRessourceParProjetId($db, $id);
+        supprimerCommentaireParProjetId($db, $id);
+        supprimerProjet($db, $id);
+        $db->commit();
+        return ['success' => true, 'message' => 'projet supprimé'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'erreur lors de la suppression du projet'];
     }
-    if (afficherProjetParId($db, $id) === false) {
-        return ['success' => false,'message' => 'le projet n’existe pas'];
-    }
-    supprimerProjet($db, $id);
-    return ['success' => true,'message' => 'projet supprimé'];
 }
-function modifierProjetController(PDO $db, int $id, string $nom, string $description, string $dateDebut, string $dateFin){
-    if (afficherProjet($db, $id) === false) {
+function modifierProjetController(PDO $db, int $id, int $id_utilisateur, string $nom, string $description, string $dateDebut, string $dateFin): bool {
+    if ($id <= 0 || afficherProjet($db, $id) === false) return false;
+    if (empty(trim($nom)) || empty(trim($description))) return false;
+    $debut = DateTime::createFromFormat('Y-m-d', $dateDebut);
+    $fin = DateTime::createFromFormat('Y-m-d', $dateFin);
+    if (!$debut || $debut->format('Y-m-d') !== $dateDebut || !$fin || $fin->format('Y-m-d') !== $dateFin || $fin < $debut) return false;
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($utilisateur === false) return false;
+    $projet = afficherProjet($db, $id);
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    try {
+        $db->beginTransaction();
+        modifierProjet($db, $id, 'nom', $nom);
+        modifierProjet($db, $id, 'description', $description);
+        modifierProjet($db, $id, 'date_debut', $dateDebut);
+        modifierProjet($db, $id, 'date_fin', $dateFin);
+        creerLog($db, $id_utilisateur, 'modification', 'projet', $id, "$nomUtilisateur a modifié le projet \"{$projet['nom']}\".");
+        $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
         return false;
     }
-    if (empty(trim($nom)) || empty(trim($description))) {
-        return false;
-    }
-    if (!strtotime($dateDebut) || !strtotime($dateFin)) {
-        return false;
-    }
-    if (strtotime($dateFin) < strtotime($dateDebut)) {
-        return false;
-    }
-    modifierProjet($db, $id, 'nom', $nom);
-    modifierProjet($db, $id, 'description', $description);
-    modifierProjet($db, $id, 'date_debut', $dateDebut);
-    modifierProjet($db, $id, 'date_fin', $dateFin);
-    return true;
 }
 function afficherTousProjetController(PDO $db){
-    afficherTousProjet($db);
+    return afficherTousProjet($db);
 }
 function afficherProjetController(PDO $db, int $id){
-    afficherProjet($id);
+    if ($id <= 0) return false;
+    return afficherProjet($db, $id);
 }
 ?>
