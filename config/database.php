@@ -1,15 +1,13 @@
 <?php
-
-$host = "";
-$port = "";
-$dbname = "";
-$user = "";
-$password = "";
-
+$host = '127.0.0.1';
+$port = 8889;
+$database = 'gestion_projet';
+$username = 'root';
+$password = 'root';
 try {
-    $pdo = new PDO(
-        "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4",
-        $user,
+    $db = new PDO(
+        "mysql:host=$host;port=$port;dbname=$database;charset=utf8mb4",
+        $username,
         $password,
         [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
