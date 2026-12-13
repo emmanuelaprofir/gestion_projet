@@ -1,0 +1,79 @@
+<?php
+require_once __DIR__ . '/../models/ParticipantProjet.php';
+require_once __DIR__ . '/../models/Projet.php';
+require_once __DIR__ . '/../models/Utilisateur.php';
+require_once __DIR__ . '/../models/Log.php';
+function creerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_projet, int $id_utilisateur_action): array {
+    if ($id_utilisateur <= 0 || $id_projet <= 0 || $id_utilisateur_action <= 0) {
+        return ['success' => false, 'message' => 'id invalide'];
+    }
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($utilisateur === false) {
+        return ['success' => false, 'message' => 'l’utilisateur à ajouter n’existe pas'];
+    }
+    $projet = afficherProjet($db, $id_projet);
+    if ($projet === false) {
+        return ['success' => false, 'message' => 'le projet n’existe pas'];
+    }
+    $utilisateurAction = afficherUtilisateurById($db, $id_utilisateur_action);
+    if ($utilisateurAction === false) {
+        return ['success' => false, 'message' => 'utilisateur effectuant l’action inexistant'];
+    }
+    if (checkSiParticipantProjetExiste($db, $id_utilisateur, $id_projet)) {
+        return ['success' => false, 'message' => 'cet utilisateur participe déjà au projet'];
+    }
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    $nomUtilisateurAction = $utilisateurAction['prenom'] . ' ' . $utilisateurAction['nom'];
+    try {
+        $db->beginTransaction();
+        creerParticipantProjet($db, $id_utilisateur, $id_projet);
+        creerLog($db, $id_utilisateur_action, 'ajout', 'participant_projet', $id_projet, "$nomUtilisateurAction a ajouté $nomUtilisateur au projet \"{$projet['nom']}\".");
+        $db->commit();
+        return ['success' => true, 'message' => 'participant ajouté au projet'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'erreur lors de l’ajout du participant'];
+    }
+}
+function supprimerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_projet, int $id_utilisateur_action): array {
+    if ($id_utilisateur <= 0 || $id_projet <= 0 || $id_utilisateur_action <= 0) {
+        return ['success' => false, 'message' => 'id invalide'];
+    }
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($utilisateur === false) {
+        return ['success' => false, 'message' => 'l’utilisateur n’existe pas'];
+    }
+    $projet = afficherProjet($db, $id_projet);
+    if ($projet === false) {
+        return ['success' => false, 'message' => 'le projet n’existe pas'];
+    }
+    if (!checkSiParticipantProjetExiste($db, $id_utilisateur, $id_projet)) {
+        return ['success' => false, 'message' => 'cet utilisateur ne participe pas au projet'];
+    }
+    $utilisateurAction = afficherUtilisateurById($db, $id_utilisateur_action);
+    if ($utilisateurAction === false) {
+        return ['success' => false, 'message' => 'utilisateur effectuant l’action inexistant'];
+    }
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    $nomUtilisateurAction = $utilisateurAction['prenom'] . ' ' . $utilisateurAction['nom'];
+    try {
+        $db->beginTransaction();
+        creerLog($db, $id_utilisateur_action, 'suppression', 'participant_projet', $id_projet, "$nomUtilisateurAction a retiré $nomUtilisateur du projet \"{$projet['nom']}\".");
+        supprimerParticipantProjet($db, $id_utilisateur, $id_projet);
+        $db->commit();
+        return ['success' => true, 'message' => 'participant retiré du projet'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'erreur lors de la suppression du participant'];
+    }
+}
+function afficherParticipantByProjetIdController(PDO $db, int $id_projet) {
+    if ($id_projet <= 0) {
+        return ['success' => false, 'message' => 'id invalide'];
+    }
+    if (afficherProjet($db, $id_projet) === false) {
+        return ['success' => false, 'message' => 'le projet n’existe pas'];
+    }
+    return afficherParticipantByProjetId($db, $id_projet);
+}
+?>
