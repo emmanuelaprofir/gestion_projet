@@ -1,5 +1,5 @@
 <aside class="app-sidebar">
-    <a class="sidebar-brand" href="index.php"><span class="brand-mark">P</span><span>planify</span></a>
+    <a class="sidebar-brand" href="index.php"><span class="brand-mark">!</span><span>KeepBuilding</span></a>
     <nav class="sidebar-nav" aria-label="Navigation principale">
         <a class="<?= ($pageActive ?? '') === 'projets' ? 'active' : '' ?>" href="mes_projets.php"><span>Mes projets</span></a>
         <a class="<?= ($pageActive ?? '') === 'chat' ? 'active' : '' ?>" href="chat.php"><span>Chat</span></a>
