@@ -137,4 +137,22 @@ function afficherProjetController(PDO $db, int $id){
     if ($id <= 0) return false;
     return afficherProjet($db, $id);
 }
+function afficherProjetParIdUtilisateurController(PDO $db, int $id_utilisateur): array {
+    if ($id_utilisateur <= 0) {
+        return [];
+    }
+    return afficherProjetParIdUtilisateur($db, $id_utilisateur);
+}
+function afficherProjetParIdUtilisateurParMoisController(PDO $db, int $id_utilisateur, int $annee, int $mois): array {
+    if ($id_utilisateur <= 0 || $annee <= 0 || $mois < 1 || $mois > 12) {
+        return [];
+    }
+    return afficherProjetParIdUtilisateurParMois($db, $id_utilisateur, $annee, $mois);
+}
+function nombreProjetsParIdUtilisateurController(PDO $db, int $id_utilisateur): int {
+    if ($id_utilisateur <= 0) {
+        return 0;
+    }
+    return nombreProjetsParIdUtilisateur($db, $id_utilisateur);
+}
 ?>

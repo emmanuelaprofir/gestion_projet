@@ -149,4 +149,34 @@ function afficherTacheByIdController(PDO $db, int $id) {
     }
     return $tache;
 }
+function nombreTachesParIdUtilisateurController(PDO $db, int $id_utilisateur): int {
+    if ($id_utilisateur <= 0) {
+        return 0;
+    }
+    return nombreTachesParIdUtilisateur($db, $id_utilisateur);
+}
+function nombreTachesTermineesParIdUtilisateurController(PDO $db, int $id_utilisateur): int {
+    if ($id_utilisateur <= 0) {
+        return 0;
+    }
+    return nombreTachesTermineesParIdUtilisateur($db, $id_utilisateur);
+}
+function nombreEcheancesParIdUtilisateurParMoisController(PDO $db, int $id_utilisateur, int $annee, int $mois): int {
+    if ($id_utilisateur <= 0 || $annee <= 0 || $mois < 1 || $mois > 12) {
+        return 0;
+    }
+    return nombreEcheancesParIdUtilisateurParMois($db, $id_utilisateur, $annee, $mois);
+}
+function afficherTacheParIdUtilisateurController(PDO $db, int $id_utilisateur): array {
+    if ($id_utilisateur <= 0) {
+        return [];
+    }
+    return afficherTacheParIdUtilisateur($db, $id_utilisateur);
+}
+function afficherTacheParIdUtilisateurParMoisController(PDO $db, int $id_utilisateur, int $annee, int $mois): array {
+    if ($id_utilisateur <= 0 || $annee <= 0 || $mois < 1 || $mois > 12) {
+        return [];
+    }
+    return afficherTacheParIdUtilisateurParMois($db, $id_utilisateur, $annee, $mois);
+}
 ?>
