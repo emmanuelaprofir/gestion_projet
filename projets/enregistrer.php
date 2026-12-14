@@ -2,12 +2,10 @@
 session_start();
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../controllers/ProjetController.php';
-
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: creer.php');
     exit;
 }
-
 $resultat = creerProjetController(
     $db,
     (int)($_SESSION['id_utilisateur'] ?? 0),
@@ -16,12 +14,10 @@ $resultat = creerProjetController(
     $_POST['date_debut'] ?? '',
     $_POST['date_fin'] ?? ''
 );
-
 if ($resultat['success']) {
     header('Location: ../index.php?projet=cree');
     exit;
 }
-
 $message = htmlspecialchars($resultat['message'], ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>

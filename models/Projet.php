@@ -49,6 +49,13 @@
         ]);
         return $stmt->fetch() !== false;
     }
-
+    function nombreProjetsParIdUtilisateur(PDO $db, int $id_utilisateur): int {
+        $sql = "SELECT COUNT(*) FROM participant_projet WHERE id_utilisateur = :id_utilisateur";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+        ':id_utilisateur' => $id_utilisateur
+    ]);
+        return (int) $stmt->fetchColumn();
+}
 
 ?> 

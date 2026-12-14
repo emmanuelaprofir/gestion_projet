@@ -3,9 +3,12 @@ require_once __DIR__ . '/../models/ParticipantProjet.php';
 require_once __DIR__ . '/../models/Projet.php';
 require_once __DIR__ . '/../models/Utilisateur.php';
 require_once __DIR__ . '/../models/Log.php';
-function creerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_projet, int $id_utilisateur_action): array {
+function creerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_projet, int $id_utilisateur_action, string $role): array {
     if ($id_utilisateur <= 0 || $id_projet <= 0 || $id_utilisateur_action <= 0) {
         return ['success' => false, 'message' => 'id invalide'];
+    }
+    if (!in_array($role, ['chef', 'participant', 'visiteur'], true)) {
+        return ['success' => false, 'message' => 'rôle invalide'];
     }
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
@@ -26,8 +29,8 @@ function creerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_
     $nomUtilisateurAction = $utilisateurAction['prenom'] . ' ' . $utilisateurAction['nom'];
     try {
         $db->beginTransaction();
-        creerParticipantProjet($db, $id_utilisateur, $id_projet);
-        creerLog($db, $id_utilisateur_action, 'ajout', 'participant_projet', $id_projet, "$nomUtilisateurAction a ajouté $nomUtilisateur au projet \"{$projet['nom']}\".");
+        creerParticipantProjet($db, $id_utilisateur, $id_projet, $role);
+        creerLog($db, $id_utilisateur_action, 'ajout', 'participant_projet', $id_projet, "$nomUtilisateurAction a ajouté $nomUtilisateur au projet \"{$projet['nom']}\" avec le rôle $role.");
         $db->commit();
         return ['success' => true, 'message' => 'participant ajouté au projet'];
     } catch (Throwable $e) {
@@ -65,6 +68,41 @@ function supprimerParticipantProjetController(PDO $db, int $id_utilisateur, int 
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();
         return ['success' => false, 'message' => 'erreur lors de la suppression du participant'];
+    }
+}
+function modifierRoleParticipantController(PDO $db, int $id_projet, int $id_utilisateur, string $role, int $id_utilisateur_action): array {
+    if ($id_projet <= 0 || $id_utilisateur <= 0 || $id_utilisateur_action <= 0) {
+        return ['success' => false, 'message' => 'id invalide'];
+    }
+    if (!in_array($role, ['chef', 'participant', 'visiteur'], true)) {
+        return ['success' => false, 'message' => 'rôle invalide'];
+    }
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($utilisateur === false) {
+        return ['success' => false, 'message' => 'l’utilisateur n’existe pas'];
+    }
+    $projet = afficherProjet($db, $id_projet);
+    if ($projet === false) {
+        return ['success' => false, 'message' => 'le projet n’existe pas'];
+    }
+    if (!checkSiParticipantProjetExiste($db, $id_utilisateur, $id_projet)) {
+        return ['success' => false, 'message' => 'cet utilisateur ne participe pas au projet'];
+    }
+    $utilisateurAction = afficherUtilisateurById($db, $id_utilisateur_action);
+    if ($utilisateurAction === false) {
+        return ['success' => false, 'message' => 'utilisateur effectuant l’action inexistant'];
+    }
+    $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
+    $nomUtilisateurAction = $utilisateurAction['prenom'] . ' ' . $utilisateurAction['nom'];
+    try {
+        $db->beginTransaction();
+        modifierRoleParticipant($db, $id_projet, $id_utilisateur, $role);
+        creerLog($db, $id_utilisateur_action, 'modification', 'participant_projet', $id_projet, "$nomUtilisateurAction a modifié le rôle de $nomUtilisateur en $role dans le projet \"{$projet['nom']}\".");
+        $db->commit();
+        return ['success' => true, 'message' => 'rôle du participant modifié'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'erreur lors de la modification du rôle'];
     }
 }
 function afficherParticipantByProjetIdController(PDO $db, int $id_projet) {
