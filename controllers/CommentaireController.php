@@ -3,6 +3,32 @@ require_once __DIR__ . '/../models/Commentaire.php';
 require_once __DIR__ . '/../models/Projet.php';
 require_once __DIR__ . '/../models/Utilisateur.php';
 require_once __DIR__ . '/../models/Log.php';
+require_once __DIR__ . '/ParticipantProjetController.php';
+function envoyerMessageChatController(PDO $db, int $id_projet, int $id_utilisateur, string $contenu): array {
+    $contenu = trim($contenu);
+    $taille = function_exists('mb_strlen') ? mb_strlen($contenu, 'UTF-8') : strlen($contenu);
+    if ($id_projet <= 0 || $id_utilisateur <= 0 || $contenu === '' || $taille > 255) {
+        return ['success' => false, 'message' => 'Le message doit contenir entre 1 et 255 caractères.'];
+    }
+    if (roleParticipantProjetController($db, $id_utilisateur, $id_projet) === null) {
+        return ['success' => false, 'message' => 'Tu ne participes pas à ce projet.'];
+    }
+    try {
+        creerCommentaire($db, $id_projet, $id_utilisateur, $contenu, date('Y-m-d H:i:s'));
+        return ['success' => true, 'message' => 'Message envoyé.'];
+    } catch (Throwable $e) {
+        error_log('Envoi du message échoué : ' . $e->getMessage());
+        return ['success' => false, 'message' => 'Impossible d’envoyer le message.'];
+    }
+}
+
+function afficherMessagesChatController(PDO $db, int $id_projet, int $id_utilisateur): array {
+    if (roleParticipantProjetController($db, $id_utilisateur, $id_projet) === null) return [];
+    $stmt = $db->prepare('SELECT c.id, c.contenu, c.date, c.id_utilisateur, u.nom, u.prenom FROM commentaire c JOIN utilisateur u ON u.id = c.id_utilisateur WHERE c.id_projet = :id_projet ORDER BY c.date ASC, c.id ASC');
+    $stmt->execute([':id_projet' => $id_projet]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 function creerCommentaireController(PDO $db, int $id_projet, int $id_utilisateur, string $contenu, string $date): array {
     if ($id_projet <= 0 || $id_utilisateur <= 0 || empty(trim($contenu)) || empty(trim($date))) {
         return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
@@ -10,6 +36,7 @@ function creerCommentaireController(PDO $db, int $id_projet, int $id_utilisateur
     if (afficherProjet($db, $id_projet) === false) {
         return ['success' => false, 'message' => 'le projet n’existe pas'];
     }
+    if (roleParticipantProjetController($db, $id_utilisateur, $id_projet) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut ajouter un commentaire'];
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
         return ['success' => false, 'message' => 'utilisateur inexistant'];
@@ -41,6 +68,7 @@ function supprimerCommentaireController(PDO $db, int $id, int $id_utilisateur): 
     if ($commentaire === false) {
         return ['success' => false, 'message' => 'le commentaire n’existe pas'];
     }
+    if (roleParticipantProjetController($db, $id_utilisateur, (int) $commentaire['id_projet']) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut supprimer un commentaire'];
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
         return ['success' => false, 'message' => 'utilisateur inexistant'];

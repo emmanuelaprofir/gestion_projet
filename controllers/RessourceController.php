@@ -3,6 +3,7 @@ require_once __DIR__ . '/../models/Ressource.php';
 require_once __DIR__ . '/../models/Projet.php';
 require_once __DIR__ . '/../models/Utilisateur.php';
 require_once __DIR__ . '/../models/Log.php';
+require_once __DIR__ . '/ParticipantProjetController.php';
 function creerRessourceController(PDO $db, int $id_projet, int $id_utilisateur, string $titre, string $description, string $chemin): array {
     if ($id_projet <= 0 || $id_utilisateur <= 0 || empty(trim($titre)) || empty(trim($description)) || empty(trim($chemin))) {
         return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
@@ -11,6 +12,7 @@ function creerRessourceController(PDO $db, int $id_projet, int $id_utilisateur, 
     if ($projet === false) {
         return ['success' => false, 'message' => 'le projet n’existe pas'];
     }
+    if (roleParticipantProjetController($db, $id_utilisateur, $id_projet) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut ajouter une ressource'];
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
         return ['success' => false, 'message' => 'utilisateur inexistant'];
@@ -41,6 +43,7 @@ function supprimerRessourceController(PDO $db, int $id, int $id_utilisateur): ar
     if ($ressource === false) {
         return ['success' => false, 'message' => 'la ressource n’existe pas'];
     }
+    if (roleParticipantProjetController($db, $id_utilisateur, (int) $ressource['id_projet']) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut supprimer une ressource'];
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
         return ['success' => false, 'message' => 'utilisateur inexistant'];

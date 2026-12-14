@@ -3,12 +3,27 @@ require_once __DIR__ . '/../models/ParticipantProjet.php';
 require_once __DIR__ . '/../models/Projet.php';
 require_once __DIR__ . '/../models/Utilisateur.php';
 require_once __DIR__ . '/../models/Log.php';
-function creerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_projet, int $id_utilisateur_action, string $role): array {
+function roleParticipantProjetController(PDO $db, int $id_utilisateur, int $id_projet): ?string {
+    if ($id_utilisateur <= 0 || $id_projet <= 0) return null;
+    $stmt = $db->prepare('SELECT role FROM participant_projet WHERE id_utilisateur = :id_utilisateur AND id_projet = :id_projet');
+    $stmt->execute([':id_utilisateur' => $id_utilisateur, ':id_projet' => $id_projet]);
+    $role = $stmt->fetchColumn();
+    return $role === false ? null : (string) $role;
+}
+
+function creerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_projet, int $id_utilisateur_action, string $role, bool $initialOwner = false): array {
     if ($id_utilisateur <= 0 || $id_projet <= 0 || $id_utilisateur_action <= 0) {
         return ['success' => false, 'message' => 'id invalide'];
     }
     if (!in_array($role, ['chef', 'participant', 'visiteur'], true)) {
         return ['success' => false, 'message' => 'rôle invalide'];
+    }
+    $roleAction = roleParticipantProjetController($db, $id_utilisateur_action, $id_projet);
+    if ($roleAction !== 'chef' && !$initialOwner) {
+        return ['success' => false, 'message' => 'seul un chef de projet peut gérer les participants'];
+    }
+    if ($initialOwner && ($id_utilisateur !== $id_utilisateur_action || checkSiParticipantProjetExiste($db, $id_utilisateur_action, $id_projet))) {
+        return ['success' => false, 'message' => 'seul le créateur peut être le premier chef du projet'];
     }
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
@@ -43,6 +58,9 @@ function supprimerParticipantProjetController(PDO $db, int $id_utilisateur, int 
     if ($id_utilisateur <= 0 || $id_projet <= 0 || $id_utilisateur_action <= 0) {
         return ['success' => false, 'message' => 'id invalide'];
     }
+    if (roleParticipantProjetController($db, $id_utilisateur_action, $id_projet) !== 'chef') {
+        return ['success' => false, 'message' => 'seul un chef de projet peut gérer les participants'];
+    }
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
         return ['success' => false, 'message' => 'l’utilisateur n’existe pas'];
@@ -74,6 +92,9 @@ function supprimerParticipantProjetController(PDO $db, int $id_utilisateur, int 
 function modifierRoleParticipantController(PDO $db, int $id_projet, int $id_utilisateur, string $role, int $id_utilisateur_action): array {
     if ($id_projet <= 0 || $id_utilisateur <= 0 || $id_utilisateur_action <= 0) {
         return ['success' => false, 'message' => 'id invalide'];
+    }
+    if (roleParticipantProjetController($db, $id_utilisateur_action, $id_projet) !== 'chef') {
+        return ['success' => false, 'message' => 'seul un chef de projet peut gérer les participants'];
     }
     if (!in_array($role, ['chef', 'participant', 'visiteur'], true)) {
         return ['success' => false, 'message' => 'rôle invalide'];

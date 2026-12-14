@@ -6,12 +6,22 @@ require_once __DIR__ . '/../models/SousTache.php';
 require_once __DIR__ . '/../models/SousTacheLienTache.php';
 require_once __DIR__ . '/../models/Utilisateur.php';
 require_once __DIR__ . '/../models/Log.php';
+require_once __DIR__ . '/ParticipantProjetController.php';
+function rolePourTache(PDO $db, int $id_utilisateur, int $id_tache): ?string {
+    $stmt = $db->prepare('SELECT id_projet FROM tache_lien_projet WHERE id_tache = :id_tache LIMIT 1');
+    $stmt->execute([':id_tache' => $id_tache]);
+    $id_projet = (int) $stmt->fetchColumn();
+    return $id_projet > 0 ? roleParticipantProjetController($db, $id_utilisateur, $id_projet) : null;
+}
 function creerTacheController(PDO $db, int $id_utilisateur, int $id_projet, string $nom, string $description, string $status, string $date_limite, int $ordre): array {
     if (empty(trim($nom)) || empty(trim($date_limite))) {
         return ['success' => false, 'message' => 'Le nom et la date d’échéance sont obligatoires.'];
     }
     if (afficherProjet($db, $id_projet) === false) {
         return ['success' => false, 'message' => 'le projet n’existe pas'];
+    }
+    if (!in_array(roleParticipantProjetController($db, $id_utilisateur, $id_projet), ['chef', 'participant'], true)) {
+        return ['success' => false, 'message' => 'seuls les chefs et participants peuvent ajouter des tâches'];
     }
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
@@ -52,6 +62,7 @@ function supprimerTacheController(PDO $db, int $id, int $id_utilisateur): array 
     if ($tache === false) {
         return ['success' => false, 'message' => 'la tâche n’existe pas'];
     }
+    if (rolePourTache($db, $id_utilisateur, $id) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut supprimer une tâche'];
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
         return ['success' => false, 'message' => 'utilisateur inexistant'];
@@ -95,6 +106,7 @@ function modifierTacheController(PDO $db, int $id, int $id_utilisateur, string $
     if ($tache === false) {
         return ['success' => false, 'message' => 'la tâche n’existe pas'];
     }
+    if (rolePourTache($db, $id_utilisateur, $id) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut modifier une tâche'];
     if (empty(trim($nom)) || empty(trim($description))) {
         return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
     }

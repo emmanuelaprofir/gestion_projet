@@ -6,6 +6,13 @@ require_once __DIR__ . '/../models/Log.php';
 require_once __DIR__ . '/../models/Tache.php';
 require_once __DIR__ . '/../models/SousTacheLienTache.php';
 require_once __DIR__ . '/../models/ParticipantProjet.php';
+require_once __DIR__ . '/../controllers/ParticipantProjetController.php';
+function rolePourSousTache(PDO $db, int $id_utilisateur, int $id_sous_tache): ?string {
+    $stmt = $db->prepare('SELECT tlp.id_projet FROM sous_tache_lien_tache slt JOIN tache_lien_projet tlp ON tlp.id_tache = slt.id_tache WHERE slt.id_sous_tache = :id_sous_tache LIMIT 1');
+    $stmt->execute([':id_sous_tache' => $id_sous_tache]);
+    $id_projet = (int) $stmt->fetchColumn();
+    return $id_projet > 0 ? roleParticipantProjetController($db, $id_utilisateur, $id_projet) : null;
+}
 
 function creerSousTachePourTacheController(PDO $db, int $id_utilisateur, int $id_tache, string $nom, string $description): array {
     $nom = trim($nom);
@@ -21,15 +28,16 @@ function creerSousTachePourTacheController(PDO $db, int $id_utilisateur, int $id
     $stmt = $db->prepare('SELECT id_projet FROM tache_lien_projet WHERE id_tache = :id_tache LIMIT 1');
     $stmt->execute([':id_tache' => $id_tache]);
     $id_projet = (int) $stmt->fetchColumn();
-    if ($id_projet <= 0 || !checkSiParticipantProjetExiste($db, $id_utilisateur, $id_projet)) {
-        return ['success' => false, 'message' => 'Vous ne pouvez pas modifier cette tâche.'];
+    if ($id_projet <= 0 || !in_array(roleParticipantProjetController($db, $id_utilisateur, $id_projet), ['chef', 'participant'], true)) {
+        return ['success' => false, 'message' => 'Seuls les chefs et participants peuvent ajouter une sous-tâche.'];
     }
+    $nomUtilisateur = trim($utilisateur['prenom'] . ' ' . $utilisateur['nom']);
     try {
         $db->beginTransaction();
         creerSousTache($db, $nom, $description);
         $id_sous_tache = (int) $db->lastInsertId();
         creerSousTacheLienTache($db, $id_tache, $id_sous_tache);
-        creerLog($db, $id_utilisateur, 'ajout', 'sous_tache', $id_sous_tache, "a ajouté la sous-tâche \"$nom\" à la tâche \"{$tache['nom']}\".");
+        creerLog($db, $id_utilisateur, 'ajout', 'sous_tache', $id_sous_tache, "$nomUtilisateur a ajouté la sous-tâche \"$nom\" à la tâche \"{$tache['nom']}\".");
         $db->commit();
         return ['success' => true, 'message' => 'Sous-tâche ajoutée.'];
     } catch (Throwable $e) {
@@ -66,6 +74,7 @@ function supprimerSousTacheController(PDO $db, int $id, int $id_utilisateur): ar
     if ($sousTache === false) {
         return ['success' => false, 'message' => 'la sous-tâche n’existe pas'];
     }
+    if (rolePourSousTache($db, $id_utilisateur, $id) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut supprimer une sous-tâche'];
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
     if ($utilisateur === false) {
         return ['success' => false, 'message' => 'utilisateur inexistant'];
@@ -97,6 +106,7 @@ function modifierSousTacheController(PDO $db, int $id, int $id_utilisateur, stri
     if ($sousTache === false) {
         return ['success' => false, 'message' => 'la sous-tâche n’existe pas'];
     }
+    if (rolePourSousTache($db, $id_utilisateur, $id) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut modifier une sous-tâche'];
     if (empty(trim($nom)) || empty(trim($description))) {
         return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
     }

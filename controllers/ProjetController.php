@@ -32,7 +32,7 @@ function creerProjetController(PDO $db, int $id_utilisateur, string $nom, string
         $db->beginTransaction();
         creerProjet($db, $nom, $description, $dateDebut, $dateFin);
         $id_projet = (int) $db->lastInsertId();
-        $resultat = creerParticipantProjetController($db, $id_utilisateur, $id_projet, $id_utilisateur, 'chef');
+        $resultat = creerParticipantProjetController($db, $id_utilisateur, $id_projet, $id_utilisateur, 'chef', true);
         if (!$resultat['success']) {
             throw new Exception($resultat['message']);
         }
@@ -51,6 +51,7 @@ function creerProjetController(PDO $db, int $id_utilisateur, string $nom, string
 }
 function supprimerProjetController(PDO $db, int $id, int $id_utilisateur): array {
     if ($id <= 0) return ['success' => false, 'message' => 'id invalide'];
+    if (roleParticipantProjetController($db, $id_utilisateur, $id) !== 'chef') return ['success' => false, 'message' => 'seul un chef peut supprimer le projet'];
     $projet = afficherProjet($db, $id);
     if ($projet === false) return ['success' => false, 'message' => 'le projet n’existe pas'];
     $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
@@ -114,6 +115,7 @@ function supprimerProjetController(PDO $db, int $id, int $id_utilisateur): array
     }
 }
 function modifierProjetController(PDO $db, int $id, int $id_utilisateur, string $nom, string $description, string $dateDebut, string $dateFin): bool {
+    if (roleParticipantProjetController($db, $id_utilisateur, $id) !== 'chef') return false;
     if ($id <= 0 || afficherProjet($db, $id) === false) return false;
     if (empty(trim($nom))) return false;
     $debut = DateTime::createFromFormat('Y-m-d', $dateDebut);

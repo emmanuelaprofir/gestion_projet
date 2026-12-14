@@ -15,17 +15,21 @@ $nomUtilisateurConnecte = isset($utilisateurConnecte['prenom'], $utilisateurConn
 $projets = [];
 $taches = [];
 $evenements = [];
-$nombreProjets = 0;
-$nombreEcheances = 0;
-$nombreTachesTerminees = 0;
+$nombreProjetsEnCours = 0;
+$nombreProjetsTermines = 0;
 if ($id_utilisateur > 0) {
     $projets = afficherProjetParIdUtilisateurController($db, $id_utilisateur);
     $taches = afficherTacheParIdUtilisateurController($db, $id_utilisateur);
-    $nombreProjets = nombreProjetsParIdUtilisateurController($db, $id_utilisateur);
-    $nombreTachesTerminees = nombreTachesTermineesParIdUtilisateurController($db, $id_utilisateur);
-    $moisActuel = (int) date('m');
-    $anneeActuelle = (int) date('Y');
-    $nombreEcheances = nombreEcheancesParIdUtilisateurParMoisController($db, $id_utilisateur, $anneeActuelle, $moisActuel);
+    $aujourdHui = date('Y-m-d');
+    foreach ($projets as $projet) {
+        $dateDebutProjet = !empty($projet['date_debut']) ? substr($projet['date_debut'], 0, 10) : null;
+        $dateFinProjet = !empty($projet['date_fin']) ? substr($projet['date_fin'], 0, 10) : null;
+        if ($dateFinProjet !== null && $dateFinProjet < $aujourdHui) {
+            $nombreProjetsTermines++;
+        } elseif ($dateDebutProjet !== null && $dateFinProjet !== null && $dateDebutProjet <= $aujourdHui && $dateFinProjet >= $aujourdHui) {
+            $nombreProjetsEnCours++;
+        }
+    }
     // Ajout des projets au calendrier
     foreach ($projets as $projet) {
         if (empty($projet['date_debut']) || empty($projet['date_fin'])) {
@@ -42,6 +46,7 @@ if ($id_utilisateur > 0) {
                     'name' => $projet['nom'],
                     'date' => $date->format('Y-m-d'),
                     'color' => 'project',
+                    'hue' => (((int) $projet['id'] * 137) % 360),
                     'status' => 'Projet',
                     'type' => 'projet'
                 ];
@@ -85,7 +90,6 @@ $evenementsJson = json_encode(
 <link rel="stylesheet" href="assets/css/app-pages.css">
 <style>
 .event.project {
-    background-color: #e0a96d;
     color: #fff;
 }
 .dashboard-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin: 20px 0; }
@@ -117,37 +121,26 @@ $evenementsJson = json_encode(
         </header>
         <section class="overview">
             <div class="stat-card">
-                <div class="stat-label">Projets</div>
-                <div class="stat-value" id="activeCount">
-                    <?= $nombreProjets ?>
-                </div>
-                <div class="stat-detail">Projets enregistrés</div>
+                <div class="stat-label">Projets en cours</div>
+                <div class="stat-value" id="activeCount"><?= $nombreProjetsEnCours ?></div>
+                <div class="stat-detail">Projets avec une période en cours</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">Échéances ce mois</div>
-                <div class="stat-value" id="deadlineCount">
-                    <?= $nombreEcheances ?>
-                </div>
-                <div class="stat-detail">Dates à surveiller</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Tâches terminées</div>
-                <div class="stat-value">
-                    <?= $nombreTachesTerminees ?>
-                </div>
-                <div class="stat-detail">Depuis le début</div>
+                <div class="stat-label">Projets terminés</div>
+                <div class="stat-value"><?= $nombreProjetsTermines ?></div>
+                <div class="stat-detail">Projets dont la date de fin est passée</div>
             </div>
         </section>
         <section class="dashboard-lists">
             <div class="list-card">
-                <h2>Mes projets</h2>
+                <h2>Projets</h2>
                 <?php if (!$projets): ?>
                     <p class="empty-state">Aucun projet pour le moment.</p>
                 <?php else: ?>
                     <ul>
                         <?php foreach ($projets as $projet): ?>
                             <li>
-                                <strong><?= htmlspecialchars($projet['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
+                                <strong style="color:hsl(<?= (int) (((int) $projet['id'] * 137) % 360) ?> 62% 42%)"><?= htmlspecialchars($projet['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
                                 <span><?= htmlspecialchars($projet['date_debut'] ? date('d/m/Y', strtotime($projet['date_debut'])) : 'Date non définie', ENT_QUOTES, 'UTF-8') ?> – <?= htmlspecialchars($projet['date_fin'] ? date('d/m/Y', strtotime($projet['date_fin'])) : 'Date non définie', ENT_QUOTES, 'UTF-8') ?></span>
                                 <?php if (!empty($projet['description'])): ?><p><?= htmlspecialchars($projet['description'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
                             </li>
@@ -156,7 +149,7 @@ $evenementsJson = json_encode(
                 <?php endif; ?>
             </div>
             <div class="list-card">
-                <h2>Mes tâches</h2>
+                <h2>Tâches</h2>
                 <?php if (!$taches): ?>
                     <p class="empty-state">Aucune tâche pour le moment.</p>
                 <?php else: ?>
@@ -287,6 +280,10 @@ function renderCalendar() {
                 event.type = "button";
                 event.className = `event ${eventItem.color}`;
                 event.textContent = eventItem.name;
+                if (eventItem.type === "projet") {
+                    event.style.backgroundColor = `hsl(${eventItem.hue} 62% 44%)`;
+                    event.style.color = "#fff";
+                }
                 event.title = `${eventItem.name} - ${eventItem.status}`;
                 event.addEventListener("click", () => {
                     alert(
