@@ -22,10 +22,10 @@ function envoyerMessageChatController(PDO $db, int $id_projet, int $id_utilisate
     }
 }
 
-function afficherMessagesChatController(PDO $db, int $id_projet, int $id_utilisateur): array {
+function afficherMessagesChatController(PDO $db, int $id_projet, int $id_utilisateur, int $apresId = 0): array {
     if (roleParticipantProjetController($db, $id_utilisateur, $id_projet) === null) return [];
-    $stmt = $db->prepare('SELECT c.id, c.contenu, c.date, c.id_utilisateur, u.nom, u.prenom FROM commentaire c JOIN utilisateur u ON u.id = c.id_utilisateur WHERE c.id_projet = :id_projet ORDER BY c.date ASC, c.id ASC');
-    $stmt->execute([':id_projet' => $id_projet]);
+    $stmt = $db->prepare('SELECT c.id, c.contenu, c.date, c.id_utilisateur, u.nom, u.prenom FROM commentaire c JOIN utilisateur u ON u.id = c.id_utilisateur WHERE c.id_projet = :id_projet AND c.id > :apres_id ORDER BY c.id ASC');
+    $stmt->execute([':id_projet' => $id_projet, ':apres_id' => max(0, $apresId)]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 

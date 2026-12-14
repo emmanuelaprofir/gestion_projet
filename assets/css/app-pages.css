@@ -46,5 +46,23 @@ textarea { min-height: 70px; resize: vertical; }
 .member-list li, .task-list li { padding: 10px 0; border-top: 1px solid #eeeef3; }
 .task-list { margin-bottom: 0; }
 .task-list small { display: block; margin-top: 4px; color: #777b8b; }
+.history-project { margin-bottom: 20px; padding: 20px; border: 1px solid #ececf2; border-radius: 12px; background: #fff; }
+.history-project > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.history-project h2 { margin: 0; }
+.history-role { color: #777b8b; font-size: 13px; }
+.history-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.history-list li { display: flex; gap: 16px; padding: 12px 0; border-top: 1px solid #eeeef3; }
+.history-list time { flex: 0 0 130px; color: #777b8b; font-size: 13px; }
+.history-list span { overflow-wrap: anywhere; }
 .empty { padding: 28px; text-align: center; color: #777b8b; background: #fff; border-radius: 14px; }
-@media (max-width: 720px) { .app-sidebar { width: 70px; padding: 18px 10px; } .sidebar-brand span:not(.brand-mark), .sidebar-nav a span, .sidebar-logout span { display: none; } .page-main { padding: 22px 14px; } .project-header { display: block; } .project-actions { margin-top: 12px; } }
+@media (max-width: 720px) {
+    .app-shell { display: block; }
+    .app-sidebar { width: 100%; min-height: auto; flex-direction: row; align-items: center; padding: 12px; border-right: 0; border-bottom: 1px solid #e8e9f0; }
+    .sidebar-brand { margin: 0 12px 0 0; }
+    .sidebar-nav { display: flex; flex-wrap: wrap; gap: 2px; }
+    .sidebar-logout { margin: 0 0 0 auto; }
+    .page-main { width: 100%; padding: 22px 14px; }
+    .project-header { display: block; }
+    .project-actions { margin-top: 12px; }
+    .history-list li { flex-direction: column; gap: 5px; }
+}

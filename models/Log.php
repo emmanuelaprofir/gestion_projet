@@ -29,4 +29,22 @@
         $stmt->execute([':id_utilisateur' => $id_utilisateur]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    function trouverProjetAssocieAuLog(PDO $db, string $nom_table, int $id_table): ?int {
+        $requeteParTable = [
+            'projet' => 'SELECT id FROM projet WHERE id = :id',
+            'tache' => 'SELECT id_projet FROM tache_lien_projet WHERE id_tache = :id LIMIT 1',
+            'tache_lien_projet' => 'SELECT id_projet FROM tache_lien_projet WHERE id = :id',
+            'sous_tache' => 'SELECT tlp.id_projet FROM sous_tache_lien_tache slt JOIN tache_lien_projet tlp ON tlp.id_tache = slt.id_tache WHERE slt.id_sous_tache = :id LIMIT 1',
+            'sous_tache_lien_tache' => 'SELECT tlp.id_projet FROM sous_tache_lien_tache slt JOIN tache_lien_projet tlp ON tlp.id_tache = slt.id_tache WHERE slt.id = :id LIMIT 1',
+            'ressource' => 'SELECT id_projet FROM ressource WHERE id = :id',
+            'commentaire' => 'SELECT id_projet FROM commentaire WHERE id = :id',
+            'participant_projet' => 'SELECT id FROM projet WHERE id = :id'
+        ];
+        if (!isset($requeteParTable[$nom_table]) || $id_table <= 0) return null;
+        $stmt = $db->prepare($requeteParTable[$nom_table]);
+        $stmt->execute([':id' => $id_table]);
+        $id_projet = $stmt->fetchColumn();
+        return $id_projet === false ? null : (int) $id_projet;
+    }
 ?>
