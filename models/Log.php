@@ -1,10 +1,9 @@
 <?php
-    function creerLog(PDO $db, int $id_utilisateur, string $date, string $action, string $nom_table, int $id_table, string $description){
-        $sql = "INSERT INTO log (id_utilisateur, date, action, nom_table, id_table, description) VALUES (:id_utilisateur, :date, :action, :nom_table, :id_table, :description)";
+    function creerLog(PDO $db, int $id_utilisateur, string $action, string $nom_table, int $id_table, string $description){
+        $sql = "INSERT INTO log (id_utilisateur, action, nom_table, id_table, description) VALUES (:id_utilisateur, :action, :nom_table, :id_table, :description)";
         $stmt = $db->prepare($sql);
         $stmt->execute([
             ':id_utilisateur' => $id_utilisateur,
-            ':date' => $date,
             ':action' => $action,
             ':nom_table' => $nom_table,
             ':id_table' => $id_table,

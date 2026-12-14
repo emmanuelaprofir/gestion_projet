@@ -3,6 +3,40 @@ require_once __DIR__ . '/../models/SousTache.php';
 require_once __DIR__ . '/../models/Projet.php';
 require_once __DIR__ . '/../models/Utilisateur.php';
 require_once __DIR__ . '/../models/Log.php';
+require_once __DIR__ . '/../models/Tache.php';
+require_once __DIR__ . '/../models/SousTacheLienTache.php';
+require_once __DIR__ . '/../models/ParticipantProjet.php';
+
+function creerSousTachePourTacheController(PDO $db, int $id_utilisateur, int $id_tache, string $nom, string $description): array {
+    $nom = trim($nom);
+    $description = trim($description);
+    if ($id_utilisateur <= 0 || $id_tache <= 0 || $nom === '') {
+        return ['success' => false, 'message' => 'La tâche et le nom de la sous-tâche sont obligatoires.'];
+    }
+    $tache = afficherTacheParId($db, $id_tache);
+    $utilisateur = afficherUtilisateurById($db, $id_utilisateur);
+    if ($tache === false || $utilisateur === false) {
+        return ['success' => false, 'message' => 'Tâche ou utilisateur introuvable.'];
+    }
+    $stmt = $db->prepare('SELECT id_projet FROM tache_lien_projet WHERE id_tache = :id_tache LIMIT 1');
+    $stmt->execute([':id_tache' => $id_tache]);
+    $id_projet = (int) $stmt->fetchColumn();
+    if ($id_projet <= 0 || !checkSiParticipantProjetExiste($db, $id_utilisateur, $id_projet)) {
+        return ['success' => false, 'message' => 'Vous ne pouvez pas modifier cette tâche.'];
+    }
+    try {
+        $db->beginTransaction();
+        creerSousTache($db, $nom, $description);
+        $id_sous_tache = (int) $db->lastInsertId();
+        creerSousTacheLienTache($db, $id_tache, $id_sous_tache);
+        creerLog($db, $id_utilisateur, 'ajout', 'sous_tache', $id_sous_tache, "a ajouté la sous-tâche \"$nom\" à la tâche \"{$tache['nom']}\".");
+        $db->commit();
+        return ['success' => true, 'message' => 'Sous-tâche ajoutée.'];
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => 'Impossible d’ajouter la sous-tâche.'];
+    }
+}
 function creerSousTacheController(PDO $db, int $id_utilisateur, string $nom, string $description): array {
     if (empty(trim($nom)) || empty(trim($description))) {
         return ['success' => false, 'message' => 'tous les champs sont obligatoires'];

@@ -1,12 +1,14 @@
 <?php
 require_once __DIR__ . '/../models/Tache.php';
+require_once __DIR__ . '/../models/TacheLienProjet.php';
 require_once __DIR__ . '/../models/Projet.php';
 require_once __DIR__ . '/../models/SousTache.php';
+require_once __DIR__ . '/../models/SousTacheLienTache.php';
 require_once __DIR__ . '/../models/Utilisateur.php';
 require_once __DIR__ . '/../models/Log.php';
 function creerTacheController(PDO $db, int $id_utilisateur, int $id_projet, string $nom, string $description, string $status, string $date_limite, int $ordre): array {
-    if (empty(trim($nom)) || empty(trim($description)) || empty(trim($date_limite))) {
-        return ['success' => false, 'message' => 'tous les champs sont obligatoires'];
+    if (empty(trim($nom)) || empty(trim($date_limite))) {
+        return ['success' => false, 'message' => 'Le nom et la date d’échéance sont obligatoires.'];
     }
     if (afficherProjet($db, $id_projet) === false) {
         return ['success' => false, 'message' => 'le projet n’existe pas'];
@@ -32,13 +34,13 @@ function creerTacheController(PDO $db, int $id_utilisateur, int $id_projet, stri
         $db->beginTransaction();
         creerTache($db, $nom, $description, $status, $date_limite, $ordre);
         $id_tache = (int)$db->lastInsertId();
-        $stmt = $db->prepare("INSERT INTO tache_lien_projet (id_tache, id_projet) VALUES (:id_tache, :id_projet)");
-        $stmt->execute([':id_tache' => $id_tache, ':id_projet' => $id_projet]);
+        creerTacheLienProjet($db, $id_tache, $id_projet);
         creerLog($db, $id_utilisateur, 'ajout', 'tache', $id_tache, "$nomUtilisateur a créé la tâche \"$nom\" dans le projet \"{$projet['nom']}\".");
         $db->commit();
         return ['success' => true, 'message' => 'tâche créée'];
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();
+        error_log('Création de tâche échouée : ' . $e->getMessage());
         return ['success' => false, 'message' => 'erreur lors de la création de la tâche'];
     }
 }

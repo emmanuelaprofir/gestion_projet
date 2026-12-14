@@ -27,15 +27,16 @@ function creerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_
     }
     $nomUtilisateur = $utilisateur['prenom'] . ' ' . $utilisateur['nom'];
     $nomUtilisateurAction = $utilisateurAction['prenom'] . ' ' . $utilisateurAction['nom'];
+    $transactionLocale = !$db->inTransaction();
     try {
-        $db->beginTransaction();
+        if ($transactionLocale) $db->beginTransaction();
         creerParticipantProjet($db, $id_utilisateur, $id_projet, $role);
         creerLog($db, $id_utilisateur_action, 'ajout', 'participant_projet', $id_projet, "$nomUtilisateurAction a ajouté $nomUtilisateur au projet \"{$projet['nom']}\" avec le rôle $role.");
-        $db->commit();
+        if ($transactionLocale) $db->commit();
         return ['success' => true, 'message' => 'participant ajouté au projet'];
     } catch (Throwable $e) {
-        if ($db->inTransaction()) $db->rollBack();
-        return ['success' => false, 'message' => 'erreur lors de l’ajout du participant'];
+        if ($transactionLocale && $db->inTransaction()) $db->rollBack();
+        return ['success' => false, 'message' => $e->getMessage()];
     }
 }
 function supprimerParticipantProjetController(PDO $db, int $id_utilisateur, int $id_projet, int $id_utilisateur_action): array {
@@ -67,7 +68,7 @@ function supprimerParticipantProjetController(PDO $db, int $id_utilisateur, int 
         return ['success' => true, 'message' => 'participant retiré du projet'];
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();
-        return ['success' => false, 'message' => 'erreur lors de la suppression du participant'];
+        return ['success' => false, 'message' => $e->getMessage()];
     }
 }
 function modifierRoleParticipantController(PDO $db, int $id_projet, int $id_utilisateur, string $role, int $id_utilisateur_action): array {
@@ -102,10 +103,10 @@ function modifierRoleParticipantController(PDO $db, int $id_projet, int $id_util
         return ['success' => true, 'message' => 'rôle du participant modifié'];
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();
-        return ['success' => false, 'message' => 'erreur lors de la modification du rôle'];
+        return ['success' => false, 'message' => $e->getMessage()];
     }
 }
-function afficherParticipantByProjetIdController(PDO $db, int $id_projet) {
+function afficherParticipantByProjetIdController(PDO $db, int $id_projet): array {
     if ($id_projet <= 0) {
         return ['success' => false, 'message' => 'id invalide'];
     }

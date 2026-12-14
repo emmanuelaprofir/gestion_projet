@@ -42,7 +42,7 @@
         $stmt->execute([
             ':id_projet' => $id_projet
         ]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     function afficherSousTacheByTacheId(PDO $db, int $id_tache){
         $sql = "SELECT * FROM sous_tache JOIN sous_tache_lien_tache ON sous_tache.id = sous_tache_lien_tache.id_sous_tache WHERE sous_tache_lien_tache.id_tache = :id_tache";
@@ -50,7 +50,7 @@
         $stmt->execute([
             ':id_tache' => $id_tache
         ]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     function afficherToutesSousTache(PDO $db){
         $sql = "SELECT * FROM sous_tache";
